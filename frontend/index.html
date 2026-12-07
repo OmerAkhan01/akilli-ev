@@ -1,0 +1,1711 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Akıllı Ev</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  :root {
+    --bg: #14161b;
+    --surface: #1b1e26;
+    --surface-2: #222634;
+    --line: #2b313d;
+    --text: #e9ecf3;
+    --muted: #8b93a7;
+    --faint: #5c6476;
+    --amber: #f2a63c;      /* açık / aktif — sıcak ışık */
+    --amber-dim: #6b4e22;
+    --teal: #54c8a6;       /* iyi / sağlıklı */
+    --coral: #e3705c;      /* uyarı */
+    --glow: rgba(242, 166, 60, 0.16);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: "Inter", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 { font-family: "Bricolage Grotesque", sans-serif; font-weight: 600; margin: 0; }
+
+  /* ---- Yerleşim ---- */
+  .app { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: 232px; flex-shrink: 0; background: var(--surface);
+    border-right: 1px solid var(--line); padding: 24px 16px;
+    display: flex; flex-direction: column; gap: 6px;
+    position: sticky; top: 0; height: 100vh;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 22px; }
+  .brand .dot { width: 30px; height: 30px; border-radius: 9px;
+    background: linear-gradient(145deg, var(--amber), #d4822a);
+    display: grid; place-items: center; box-shadow: 0 0 18px var(--glow); }
+  .brand .name { font-family: "Bricolage Grotesque"; font-weight: 700; font-size: 17px; letter-spacing: -0.01em; }
+  .nav-item {
+    display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+    border-radius: 10px; color: var(--muted); cursor: pointer; font-size: 14.5px;
+    font-weight: 500; transition: background .15s, color .15s; border: none; background: none;
+    width: 100%; text-align: left;
+  }
+  .nav-item:hover { background: var(--surface-2); color: var(--text); }
+  .nav-item.active { background: var(--surface-2); color: var(--text); }
+  .nav-item.active svg { color: var(--amber); }
+  .nav-item svg { width: 19px; height: 19px; flex-shrink: 0; color: var(--faint); }
+  .nav-badge { margin-left: auto; background: var(--coral); color: #fff; font-size: 11px;
+    font-weight: 600; min-width: 18px; height: 18px; border-radius: 9px; display: grid;
+    place-items: center; padding: 0 5px; }
+
+  .main { flex: 1; min-width: 0; padding: 32px 40px 60px; max-width: 1180px; }
+
+  /* ---- Hero ---- */
+  .hero { margin-bottom: 30px; }
+  .hero h1 { font-size: 30px; letter-spacing: -0.02em; }
+  .hero p { color: var(--muted); margin: 6px 0 0; font-size: 15px; }
+  .offline {
+    background: #2a1c1a; border: 1px solid #5a2f28; color: #e9a99c;
+    padding: 12px 16px; border-radius: 12px; font-size: 14px; margin-bottom: 20px;
+  }
+
+  /* ---- Bölüm başlığı ---- */
+  .block { margin-bottom: 34px; }
+  .block-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 14px; }
+  .block-head h2 { font-size: 18px; letter-spacing: -0.01em; }
+  .block-head .meta { color: var(--faint); font-size: 13px; }
+
+  /* ---- Sensör kartları ---- */
+  .sensor-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+  .sensor-card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+    padding: 18px 18px 8px; overflow: hidden; position: relative;
+  }
+  .sensor-card .label { color: var(--muted); font-size: 13px; font-weight: 500; }
+  .sensor-card .read { display: flex; align-items: baseline; gap: 4px; margin-top: 8px; }
+  .sensor-card .num { font-family: "Bricolage Grotesque"; font-weight: 700; font-size: 34px;
+    letter-spacing: -0.02em; line-height: 1; }
+  .sensor-card .unit { color: var(--muted); font-size: 15px; font-weight: 500; }
+  .sensor-card .chart { margin: 10px -18px -8px; display: block; width: calc(100% + 36px); }
+  .sensor-card .trend { font-size: 12px; margin-top: 2px; }
+
+  /* ---- Cihazlar ---- */
+  .room { margin-bottom: 22px; }
+  .room-name { color: var(--faint); font-size: 13px; font-weight: 600; margin-bottom: 10px; }
+  .device-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+  .device {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+    padding: 15px; display: flex; flex-direction: column; gap: 14px;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .device.on { border-color: var(--amber-dim); box-shadow: 0 0 0 1px var(--amber-dim), 0 8px 30px -12px var(--glow); }
+  .device .d-top { display: flex; align-items: center; justify-content: space-between; }
+  .device .d-ic { width: 38px; height: 38px; border-radius: 10px; background: var(--surface-2);
+    display: grid; place-items: center; color: var(--faint); }
+  .device.on .d-ic { background: var(--glow); color: var(--amber); }
+  .device .d-ic svg { width: 20px; height: 20px; }
+  .device .d-name { font-weight: 600; font-size: 14.5px; }
+  .device .d-state { font-size: 12.5px; color: var(--muted); margin-top: 1px; }
+  .device.on .d-state { color: var(--amber); }
+  .toggle { width: 46px; height: 26px; border-radius: 13px; border: none; background: #333a48;
+    position: relative; cursor: pointer; transition: background .2s; flex-shrink: 0; }
+  .toggle.on { background: var(--amber); }
+  .toggle .knob { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px;
+    border-radius: 50%; background: #fff; transition: left .2s; }
+  .toggle.on .knob { left: 23px; }
+
+  /* ---- İki kolon ---- */
+  .cols { display: grid; grid-template-columns: 1.4fr 1fr; gap: 22px; align-items: start; }
+
+  /* ---- Robot ---- */
+  .robot-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+  .robot-card.cleaning { border-color: var(--amber-dim); }
+  .robot-top { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+  .robot-ic { width: 46px; height: 46px; border-radius: 12px; background: var(--surface-2);
+    display: grid; place-items: center; color: var(--teal); }
+  .robot-ic svg { width: 26px; height: 26px; }
+  .robot-card.cleaning .robot-ic { background: var(--glow); color: var(--amber); }
+  .robot-name { font-weight: 600; font-size: 16px; }
+  .robot-status { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .robot-card.cleaning .robot-status { color: var(--amber); }
+  .meter-row { margin-bottom: 12px; }
+  .meter-lab { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); margin-bottom: 5px; }
+  .meter { height: 7px; background: #2a2f3b; border-radius: 4px; overflow: hidden; }
+  .meter-fill { height: 100%; border-radius: 4px; transition: width .5s ease; }
+  .meter-fill.prog { background: var(--amber); }
+  .meter-fill.batt { background: var(--teal); }
+  .robot-controls { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+  .btn { border: 1px solid var(--line); background: var(--surface-2); color: var(--text);
+    border-radius: 9px; padding: 8px 14px; font-size: 13.5px; font-weight: 500; cursor: pointer;
+    font-family: "Inter"; transition: border-color .15s, background .15s; }
+  .btn:hover { border-color: var(--faint); }
+  .btn.primary { background: var(--amber); border-color: var(--amber); color: #2a1c08; font-weight: 600; }
+  .btn.primary:hover { background: #ffb64e; }
+
+  /* ---- Hatırlatmalar ---- */
+  .rem { display: flex; align-items: center; gap: 13px; padding: 13px 15px; background: var(--surface);
+    border: 1px solid var(--line); border-radius: 13px; margin-bottom: 9px; }
+  .rem.due { border-color: #6b4e22; background: linear-gradient(90deg, rgba(242,166,60,.07), transparent); }
+  .rem-ic { width: 34px; height: 34px; border-radius: 9px; background: var(--surface-2); display: grid;
+    place-items: center; color: var(--faint); flex-shrink: 0; }
+  .rem.due .rem-ic { background: var(--glow); color: var(--amber); }
+  .rem-ic svg { width: 17px; height: 17px; }
+  .rem-body { flex: 1; min-width: 0; }
+  .rem-title { font-weight: 500; font-size: 14px; }
+  .rem-sched { color: var(--muted); font-size: 12px; margin-top: 1px; }
+
+  .empty { color: var(--faint); font-size: 14px; padding: 8px 0; }
+
+  /* ---- Ebeveyn ---- */
+  .note { background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--teal);
+    color: var(--muted); font-size: 13px; padding: 11px 15px; border-radius: 10px; margin-bottom: 20px; line-height: 1.5; }
+  .child-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 16px; }
+  .child-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+  .child-card.over { border-color: #5a2f28; }
+  .child-head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .child-av { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+    font-family: "Bricolage Grotesque"; font-weight: 700; font-size: 18px; color: #15181f; }
+  .child-name { font-weight: 600; font-size: 16px; }
+  .child-dev { color: var(--muted); font-size: 12.5px; margin-top: 1px; }
+  .over-tag { margin-left: auto; background: #3a201c; color: var(--coral); font-size: 11.5px;
+    font-weight: 600; padding: 4px 9px; border-radius: 7px; }
+  .limit-row { margin-bottom: 18px; }
+  .app-list { display: flex; flex-direction: column; gap: 9px; margin-bottom: 16px; }
+  .app-row { display: flex; align-items: center; gap: 10px; }
+  .app-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .app-name { font-size: 13.5px; width: 104px; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .app-bar { flex: 1; height: 7px; background: #2a2f3b; border-radius: 4px; overflow: hidden; }
+  .app-bar > div { height: 100%; border-radius: 4px; }
+  .app-min { font-size: 12.5px; color: var(--muted); width: 38px; text-align: right; flex-shrink: 0; }
+  .limit-ctrl { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted);
+    border-top: 1px solid var(--line); padding-top: 14px; }
+  .limit-ctrl span { margin-right: auto; }
+  .btn.sm { padding: 5px 11px; font-size: 13px; }
+
+  /* ---- Cihaz ekle ---- */
+  .add-btn { display: inline-flex; align-items: center; gap: 7px; }
+  .add-btn svg { width: 15px; height: 15px; }
+  .add-form { display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 13px; padding: 14px; }
+  .inp { background: var(--bg); border: 1px solid var(--line); color: var(--text);
+    border-radius: 9px; padding: 9px 12px; font-size: 14px; font-family: "Inter"; outline: none; }
+  .inp:focus { border-color: var(--amber-dim); }
+  .add-form .inp { flex: 1; min-width: 140px; }
+
+  /* ---- Bağlantılar ---- */
+  .integ-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .integ-card { background: var(--surface); border: 1px solid var(--line); border-radius: 15px; padding: 18px; }
+  .integ-card.on { border-color: var(--amber-dim); }
+  .integ-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .integ-ic { width: 40px; height: 40px; border-radius: 11px; background: var(--surface-2);
+    display: grid; place-items: center; color: var(--amber); }
+  .integ-ic svg { width: 20px; height: 20px; }
+  .integ-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px;
+    font-weight: 600; color: var(--teal); }
+  .integ-badge svg { width: 13px; height: 13px; }
+  .integ-name { font-weight: 600; font-size: 15px; }
+  .integ-desc { color: var(--muted); font-size: 13px; margin-top: 3px; line-height: 1.4; }
+  .ha-form { background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+    padding: 18px; max-width: 460px; display: flex; flex-direction: column; gap: 8px; }
+  .ha-form label { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .ha-form .btn { margin-top: 12px; }
+  .ha-form .btn:disabled { opacity: .6; cursor: default; }
+  .ha-msg { font-size: 13.5px; padding: 10px 13px; border-radius: 9px; margin-top: 10px; }
+  .ha-msg.ok { background: #16281f; color: var(--teal); border: 1px solid #214535; }
+  .ha-msg.err { background: #2a1c1a; color: #e9a99c; border: 1px solid #5a2f28; }
+
+  /* ---- Mobil ---- */
+  @media (max-width: 840px) {
+    .app { flex-direction: column; }
+    .sidebar { width: 100%; height: auto; position: sticky; top: 0; z-index: 10;
+      flex-direction: row; overflow-x: auto; padding: 10px 12px; gap: 4px; align-items: center; }
+    .brand { padding: 4px 10px 4px 4px; }
+    .brand .name { display: none; }
+    .nav-item { width: auto; white-space: nowrap; padding: 9px 11px; }
+    .main { padding: 22px 16px 50px; }
+    .cols { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 25px; }
+  }
+
+  .bud-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .bud-stat { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; }
+  .bud-stat .k { color: var(--muted); font-size: 13px; }
+  .bud-stat .v { font-family: 'Bricolage Grotesque', sans-serif; font-size: 32px; font-weight: 600; margin-top: 4px; }
+  .bud-stat .d { font-size: 13px; margin-top: 2px; }
+  .bud-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; align-items: start; }
+  .bud-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+  .bud-card h3 { margin: 0 0 14px; font-size: 16px; font-weight: 600; }
+  .cat-row { display: flex; align-items: center; gap: 10px; margin: 9px 0; font-size: 14px; }
+  .cat-row .nm { width: 86px; color: var(--muted); }
+  .cat-row .bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 6px; overflow: hidden; }
+  .cat-row .bar div { height: 100%; border-radius: 6px; }
+  .cat-row .amt { width: 84px; text-align: right; }
+  .exp-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .exp-form input, .exp-form select { background: var(--surface-2); border: 1px solid var(--line); color: var(--text);
+    border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 14px; min-width: 0; }
+  .exp-form .full { grid-column: 1 / -1; }
+  .scan-drop { display: block; border: 1.5px dashed var(--line); border-radius: 12px; padding: 14px; text-align: center;
+    color: var(--muted); font-size: 14px; cursor: pointer; margin-bottom: 12px; }
+  .scan-drop:hover { border-color: var(--amber); color: var(--text); }
+  .exp-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .exp-row:first-of-type { border-top: 0; }
+  .exp-row .t { flex: 1; min-width: 0; }
+  .exp-row .t small { display: block; color: var(--muted); font-size: 12px; }
+  .exp-row .x { background: none; border: 0; color: var(--faint); cursor: pointer; font-size: 18px; }
+  .exp-row .x:hover { color: var(--coral); }
+  @media (max-width: 900px) { .bud-grid { grid-template-columns: 1fr; } }
+
+  /* ===== Telefon uygulaması kabuğu ===== */
+  .stage { min-height: 100vh; display: grid; place-items: center; background: #0a0b0e; padding: 24px 12px; }
+  .phone { width: 100%; max-width: 414px; height: min(860px, calc(100vh - 48px)); position: relative;
+    display: flex; flex-direction: column; background: var(--bg); border-radius: 40px; overflow: hidden;
+    border: 1px solid #2a2e38; box-shadow: 0 30px 80px rgba(0,0,0,.55), 0 0 0 8px #101217; }
+  .topbar { display: flex; align-items: center; gap: 10px; padding: 18px 20px 6px; flex-shrink: 0; }
+  .topbar .brand { padding: 0; }
+  .topbar .brand .name { display: inline; }
+  .phone .bud-stat { padding: 14px 16px; }
+  .phone .bud-stat .v { font-size: 26px; }
+  .topbar .mute { margin-left: 0; background: none; border: 0; color: var(--muted); cursor: pointer; padding: 4px; display: grid; }
+  .topbar .mute svg { width: 20px; height: 20px; }
+  .topbar .mute:hover { color: var(--text); }
+  .topbar .bell { margin-left: auto; position: relative; }
+  .topbar .st { margin-left: 4px; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .topbar .st i { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 8px var(--teal); }
+  .topbar .st.off i { background: var(--coral); box-shadow: 0 0 8px var(--coral); }
+  .phone .main { flex: 1; overflow-y: auto; padding: 10px 18px 24px; max-width: none; min-width: 0; scrollbar-width: none; }
+  .phone .main::-webkit-scrollbar { display: none; }
+  .phone .hero { margin: 6px 0 18px; }
+  .phone .hero h1 { font-size: 26px; }
+  .phone .hero p { font-size: 14px; }
+  .phone .block { margin-bottom: 24px; }
+  .phone .cols, .phone .bud-grid, .phone .bud-top, .phone .child-grid, .phone .integ-grid { grid-template-columns: 1fr; gap: 14px; }
+  .phone .sensor-grid { grid-template-columns: 1fr; }
+  .phone .device-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .phone .bud-top { gap: 10px; }
+  .tabbar { display: flex; flex-shrink: 0; background: var(--surface); border-top: 1px solid var(--line);
+    padding: 8px 6px 18px; }
+  .tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; background: none; border: 0;
+    color: var(--faint); font: inherit; font-size: 11px; font-weight: 500; padding: 6px 0; cursor: pointer; position: relative; }
+  .tab svg { width: 23px; height: 23px; }
+  .tab.active { color: var(--amber); }
+  .tab .nav-badge { position: absolute; top: 0; left: 55%; margin: 0; }
+  .more-list { display: flex; flex-direction: column; gap: 10px; }
+  .more-row { display: flex; align-items: center; gap: 14px; background: var(--surface); border: 1px solid var(--line);
+    border-radius: 16px; padding: 15px 16px; color: var(--text); font: inherit; font-size: 15px; cursor: pointer; text-align: left; width: 100%; }
+  .more-row svg { width: 22px; height: 22px; color: var(--amber); flex-shrink: 0; }
+  .more-row small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .back { background: none; border: 0; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; padding: 0 0 8px; }
+  @media (max-width: 480px) {
+    .stage { padding: 0; }
+    .phone { height: 100vh; height: 100dvh; max-width: none; border-radius: 0; border: 0; box-shadow: none; }
+  }
+
+  /* ===== Aile, acil durum, bildirim ===== */
+  .tab.active[data-x] { color: var(--amber); }
+  .bell-n { position: absolute; top: -2px; right: -4px; background: var(--coral); color: #fff; font-size: 10px;
+    font-weight: 700; min-width: 16px; height: 16px; border-radius: 8px; display: grid; place-items: center; padding: 0 4px; }
+  .alarm-banner { background: #3a1613; border-bottom: 1px solid var(--coral); padding: 12px 18px; flex-shrink: 0;
+    animation: pulse 1.6s ease-in-out infinite; }
+  .alarm-banner.test { background: #2a2413; border-color: var(--amber); animation: none; }
+  .ab-t { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 16px; color: #ffb3a6; }
+  .alarm-banner.test .ab-t { color: var(--amber); }
+  .ab-m { font-size: 13px; color: #e9c7c0; margin-top: 4px; }
+  .ab-b { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .ab-b a.btn { text-decoration: none; display: inline-block; background: var(--coral); border-color: var(--coral); color: #fff; }
+  @keyframes pulse { 50% { background: #4a1b17; } }
+  @media (prefers-reduced-motion: reduce) { .alarm-banner { animation: none; } }
+  .note.warn { border-left-color: var(--coral); margin-bottom: 14px; }
+  .sos-btn { width: 100%; border: 0; border-radius: 22px; padding: 22px 16px; cursor: pointer; color: #fff;
+    background: linear-gradient(160deg, #e3705c, #b9382a); display: flex; flex-direction: column; align-items: center;
+    gap: 4px; font: inherit; font-size: 14px; box-shadow: 0 8px 30px rgba(227,112,92,.25); }
+  .sos-btn .sos-big { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 40px; letter-spacing: .06em; }
+  .sos-btn.armed { background: linear-gradient(160deg, #ff5a40, #d4220f); box-shadow: 0 0 0 4px rgba(255,90,64,.35); }
+  .dial-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .dial { background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px;
+    text-decoration: none; color: var(--text); display: flex; flex-direction: column; gap: 2px; }
+  .dial b { font-family: 'Bricolage Grotesque', sans-serif; font-size: 22px; color: var(--amber); }
+  .dial span { font-size: 13px; color: var(--muted); }
+  .rank { width: 24px; height: 24px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; font-size: 12px; color: var(--muted); flex-shrink: 0; }
+  .drill-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .mag { width: 42px; height: 42px; border-radius: 12px; background: var(--surface-2); display: grid; place-items: center; font-weight: 700; flex-shrink: 0; }
+  .mag.big { background: #3a1613; color: #ffb3a6; }
+  .meta-line { color: var(--faint); font-size: 12px; margin-top: 10px; }
+  .member-row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
+  .member { background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; min-width: 76px;
+    display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; color: var(--text); font: inherit; }
+  .member.me { border-color: var(--amber); }
+  .member .av { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #101114; font-weight: 700; }
+  .member .mn { font-size: 13px; } .member .ms { font-size: 11px; }
+  .checkin { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+  .btn.danger { border-color: var(--coral); color: #ffb3a6; }
+  .seg { display: flex; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 4px; margin: 16px 0 12px; gap: 4px; }
+  .seg button { flex: 1; background: none; border: 0; color: var(--muted); padding: 8px 0; border-radius: 9px; font: inherit; font-size: 13px; cursor: pointer; }
+  .seg button.on { background: var(--surface-2); color: var(--text); }
+  .chat { display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow-y: auto; padding-bottom: 8px; }
+  .bub { background: var(--surface-2); border-radius: 14px 14px 14px 4px; padding: 8px 12px; max-width: 82%; align-self: flex-start; font-size: 14px; }
+  .bub small { display: block; color: var(--muted); font-size: 11px; margin-bottom: 2px; }
+  .bub.mine { align-self: flex-end; background: #3a2c14; border-radius: 14px 14px 4px 14px; }
+  .sys { align-self: center; font-size: 12px; color: var(--faint); background: var(--surface-2); padding: 4px 10px; border-radius: 10px; }
+  .chat-in { display: flex; gap: 8px; }
+  .chat-in input { flex: 1; min-width: 0; background: var(--surface-2); border: 1px solid var(--line); color: var(--text); border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 14px; }
+  .chk { width: 24px; height: 24px; border-radius: 7px; border: 1.5px solid var(--faint); background: none; color: #101114; cursor: pointer; flex-shrink: 0; display: grid; place-items: center; font-weight: 700; }
+  .chk.on { background: var(--teal); border-color: var(--teal); }
+  .sheet-back { position: absolute; inset: 0; background: rgba(0,0,0,.55); z-index: 30; display: flex; align-items: flex-end; }
+  .sheet { background: var(--surface); width: 100%; max-height: 78%; overflow-y: auto; border-radius: 24px 24px 0 0; padding: 18px 18px 28px; }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .sheet-head .x { background: none; border: 0; color: var(--muted); font-size: 24px; cursor: pointer; }
+  .notif { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .notif small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; white-space: pre-line; }
+
+  /* ===== Amblem, modül kartları, sayfa başlığı, ayarlar ===== */
+  .emblem { display: inline-grid; place-items: center; color: #fff; position: relative; flex-shrink: 0; overflow: hidden; }
+  .emblem::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 28% 18%, rgba(255,255,255,.38), transparent 55%); }
+  .emblem svg { width: 56%; height: 56%; position: relative; z-index: 1; }
+  .hero-card { position: relative; border-radius: 24px; overflow: hidden; border: 1px solid var(--line); min-height: 150px;
+    background: linear-gradient(#1b2140, #3b2c40); margin-bottom: 22px; }
+  .hero-card::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 28px; background: #17252a; }
+  .hero-card .hero-svg { position: absolute; right: 0; bottom: 0; height: 100%; width: auto; aspect-ratio: 240 / 150; z-index: 1; }
+  .hero-card .hc-text { position: relative; z-index: 2; padding: 20px 20px 70px; max-width: 62%; text-shadow: 0 1px 12px rgba(0,0,0,.5); }
+  .hero-card h1 { font-size: 25px; letter-spacing: -0.02em; }
+  .hero-card p { margin: 6px 0 0; color: #cfd3e4; font-size: 13.5px; }
+  .mod-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .mod-tile { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 14px; text-align: left;
+    display: flex; flex-direction: column; gap: 6px; cursor: pointer; color: var(--text); font: inherit; position: relative;
+    transition: transform .12s, border-color .15s; }
+  .mod-tile:hover { border-color: var(--mc); }
+  .mod-tile:active { transform: scale(.97); }
+  .mod-tile .emblem { margin-bottom: 6px; }
+  .mt-name { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 16px; }
+  .mt-live { color: var(--muted); font-size: 12.5px; line-height: 1.3; }
+  .mod-tile.soon { opacity: .6; }
+  .mod-tile.alarm { border-color: var(--coral); background: #2a1816; }
+  .link-btn { background: none; border: 0; color: var(--amber); font: inherit; font-size: 13px; cursor: pointer; }
+  .page { animation: pageIn .26s ease-out; }
+  @keyframes pageIn { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .page { animation: none; } }
+  .page-head { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 22px; border: 1px solid var(--line); margin-bottom: 18px; }
+  .page-head h1 { font-size: 22px; letter-spacing: -0.02em; }
+  .page-head p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
+  .ph-back { background: var(--surface-2); border: 0; color: var(--text); width: 34px; height: 34px; border-radius: 50%; font-size: 22px; cursor: pointer; line-height: 1; flex-shrink: 0; }
+  .set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); }
+  .set-row:first-of-type { border-top: 0; }
+  .set-l { font-size: 14.5px; min-width: 0; }
+  .set-l small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .sel { background: var(--surface-2); border: 1px solid var(--line); color: var(--text); border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 14px; max-width: 150px; }
+  .switch { width: 46px; height: 26px; border-radius: 13px; background: var(--surface-2); border: 1px solid var(--line); position: relative; cursor: pointer; flex-shrink: 0; }
+  .switch i { position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .15s; }
+  .switch.on { background: var(--amber); border-color: var(--amber); }
+  .switch.on i { transform: translateX(20px); }
+  .range { width: 130px; accent-color: var(--amber); }
+  .pill { font-size: 12px; padding: 4px 10px; border-radius: 10px; background: var(--surface-2); color: var(--muted); }
+  .pill.ok { background: #16281f; color: var(--teal); }
+  .tab svg { width: 24px; height: 24px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+const API = "http://localhost:8000";
+
+/* ---------- İkonlar (inline SVG) ---------- */
+const Ic = {
+  grid: <path d="M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z" />,
+  devices: <path d="M4 5h16v10H4zM2 19h20M9 19v-4M15 19v-4" />,
+  activity: <path d="M3 12h4l3 8 4-16 3 8h4" />,
+  robot: <path d="M12 2v3M5 8h14a1 1 0 0 1 1 1v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a1 1 0 0 1 1-1zM9 13h.01M15 13h.01M9 17h6" />,
+  bell: <path d="M6 9a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a2 2 0 0 0 3.4 0" />,
+  light: <path d="M9 18h6M10 21h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1h6c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z" />,
+  plug: <path d="M9 2v6M15 2v6M7 8h10v3a5 5 0 0 1-10 0zM12 16v6" />,
+  climate: <path d="M12 2v20M12 7l4-3M12 7 8 4M12 17l4 3M12 17l-4 3M4 12h16M7 8l-3 4 3 4M17 8l3 4-3 4" />,
+  fan: <path d="M12 12a3 3 0 0 0 3-3c0-2-1.5-4-3-7-1.5 3-3 5-3 7a3 3 0 0 0 3 3zM12 12a3 3 0 0 1 3 3c2 0 4-1.5 7-3-3-1.5-5-3-7-3a3 3 0 0 1-3 3zM12 12a3 3 0 0 0-3 3c-2 0-4-1.5-7-3 3-1.5 5-3 7-3a3 3 0 0 0 3 3z" />,
+  drop: <path d="M12 2s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" />,
+  users: <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8" />,
+  link: <path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  check: <path d="M20 6 9 17l-5-5" />,
+  more: <g><circle cx="5" cy="12" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="19" cy="12" r="1.5" /></g>,
+  sound: <g><path d="M11 5 6 9H3v6h3l5 4z" /><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" /></g>,
+  mute: <g><path d="M11 5 6 9H3v6h3l5 4z" /><path d="m16 9 5 6M21 9l-5 6" /></g>,
+  alert: <g><path d="M12 3 2 20h20z" /><path d="M12 10v4M12 17.5v.01" /></g>,
+  heart: <path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9z" />,
+  wallet: <g><path d="M3 7a2 2 0 0 1 2-2h13v4" /><path d="M3 7v11a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1V10a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z" /><circle cx="16.5" cy="14.5" r="1" /></g>,
+};
+/* ---------- Ses efektleri (Web Audio ile sentezlenir, dosya gerekmez) ---------- */
+const Sfx = (() => {
+  let ctx = null, master = null, muted = false;
+  let vol = 0.9;
+  try { muted = localStorage.getItem("sfx_muted") === "1"; const v = parseFloat(localStorage.getItem("sfx_vol")); if (v >= 0 && v <= 1) vol = v; } catch (e) {}
+
+  const boot = () => {
+    if (ctx) { if (ctx.state === "suspended") ctx.resume(); return ctx; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    ctx = new AC();
+    master = ctx.createGain(); master.gain.value = vol; master.connect(ctx.destination);
+    return ctx;
+  };
+
+  // Tek nota: frekans, başlangıç, süre, dalga, ses, (isteğe bağlı) kayma frekansı
+  const tone = (c, out, f, t, d, type = "sine", v = 0.3, slide = null) => {
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + d);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(v, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + d + 0.02);
+  };
+  // Filtrelenmiş gürültü: rüzgar / motor / klik
+  const noise = (c, out, t, d, f0, f1, v = 0.2, type = "bandpass", q = 1.2) => {
+    const len = Math.max(1, Math.floor(c.sampleRate * d));
+    const buf = c.createBuffer(1, len, c.sampleRate), data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    const s = c.createBufferSource(); s.buffer = buf;
+    const f = c.createBiquadFilter(); f.type = type; f.Q.value = q;
+    f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + d);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(v, t + Math.min(0.06, d / 3));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    s.connect(f); f.connect(g); g.connect(out); s.start(t); s.stop(t + d + 0.02);
+  };
+
+  const SOUNDS = {
+    tap:   (c, o, t) => tone(c, o, 1300, t, 0.05, "sine", 0.18, 800),
+    tab:   (c, o, t) => tone(c, o, 620, t, 0.07, "triangle", 0.2, 780),
+    on:    (c, o, t) => { tone(c, o, 520, t, 0.09, "sine", 0.25); tone(c, o, 780, t + 0.08, 0.14, "sine", 0.25); },
+    off:   (c, o, t) => { tone(c, o, 780, t, 0.09, "sine", 0.22); tone(c, o, 480, t + 0.08, 0.14, "sine", 0.22); },
+    light: (c, o, t) => { noise(c, o, t, 0.03, 3500, 1800, 0.25, "highpass", 0.7); tone(c, o, 1800, t, 0.03, "square", 0.05); },
+    plug:  (c, o, t) => { noise(c, o, t, 0.04, 900, 300, 0.4, "lowpass", 0.8); tone(c, o, 140, t, 0.1, "sine", 0.3, 70); },
+    climate: (c, o, t) => { tone(c, o, 988, t, 0.35, "sine", 0.18); tone(c, o, 1480, t + 0.06, 0.3, "sine", 0.1); noise(c, o, t + 0.1, 0.6, 2500, 4500, 0.05, "bandpass", 0.8); },
+    // Fan: gürültü + alçak vızıltı yükselir (açılış) / alçalır (kapanış)
+    fanOn:  (c, o, t) => { noise(c, o, t, 1.1, 300, 1800, 0.3, "bandpass", 0.9); tone(c, o, 70, t, 1.1, "sawtooth", 0.07, 190); },
+    fanOff: (c, o, t) => { noise(c, o, t, 0.9, 1500, 250, 0.25, "bandpass", 0.9); tone(c, o, 170, t, 0.9, "sawtooth", 0.06, 55); },
+    // Robot: yükselen bip dizisi + motor
+    robotStart: (c, o, t) => { [660, 880, 1175].forEach((f, i) => tone(c, o, f, t + i * 0.11, 0.1, "square", 0.1));
+      tone(c, o, 90, t + 0.3, 0.5, "sawtooth", 0.09, 150); noise(c, o, t + 0.3, 0.5, 200, 700, 0.12, "lowpass", 0.7); },
+    robotPause: (c, o, t) => { tone(c, o, 880, t, 0.09, "square", 0.1); tone(c, o, 880, t + 0.14, 0.09, "square", 0.1); },
+    robotHome:  (c, o, t) => { [1175, 880, 660].forEach((f, i) => tone(c, o, f, t + i * 0.12, 0.11, "square", 0.1));
+      tone(c, o, 150, t + 0.36, 0.4, "sawtooth", 0.07, 70); },
+    robotStop:  (c, o, t) => { tone(c, o, 330, t, 0.12, "square", 0.1); tone(c, o, 220, t + 0.12, 0.22, "square", 0.1);
+      tone(c, o, 80, t, 0.3, "sine", 0.25, 45); },
+    alarm:   (c, o, t) => { for (let i = 0; i < 3; i++) { tone(c, o, 880, t + i * 0.5, 0.24, "sawtooth", 0.16); tone(c, o, 640, t + i * 0.5 + 0.25, 0.24, "sawtooth", 0.16); } },
+    message: (c, o, t) => tone(c, o, 700, t, 0.09, "sine", 0.22, 1000),
+    success: (c, o, t) => [523, 659, 784].forEach((f, i) => tone(c, o, f, t + i * 0.08, 0.2, "sine", 0.22)),
+    error:   (c, o, t) => { tone(c, o, 200, t, 0.14, "sawtooth", 0.14); tone(c, o, 150, t + 0.15, 0.22, "sawtooth", 0.14); },
+    delete:  (c, o, t) => { noise(c, o, t, 0.15, 3000, 600, 0.18, "bandpass", 1); tone(c, o, 400, t, 0.12, "triangle", 0.12, 200); },
+    // Hatırlatma zili
+    notify:  (c, o, t) => { [880, 1320].forEach((f) => { tone(c, o, f, t, 0.9, "sine", 0.2); tone(c, o, f * 2.76, t, 0.25, "sine", 0.04); });
+      tone(c, o, 880, t + 0.32, 0.8, "sine", 0.16); tone(c, o, 1320, t + 0.32, 0.8, "sine", 0.1); },
+  };
+
+  // Gerçek ses dosyaları (frontend/sounds/<ad>.mp3) varsa onlar çalınır, yoksa sentez ses.
+  // <audio> kullanılır: dosyayı çift tıklayıp açsan bile (file://) çalışır.
+  const files = {};
+  Object.keys(SOUNDS).forEach((n) => {
+    try {
+      const a = new Audio("sounds/" + n + ".mp3"); a.preload = "auto";
+      a.addEventListener("canplaythrough", () => { files[n] = a; }, { once: true });
+      a.addEventListener("error", () => {}, { once: true });
+    } catch (e) {}
+  });
+
+  return {
+    names: Object.keys(SOUNDS),
+    hasFile: (n) => !!files[n],
+    get muted() { return muted; },
+    get volume() { return vol; },
+    setVolume(v) { vol = v; if (master) master.gain.value = v; try { localStorage.setItem("sfx_vol", String(v)); } catch (e) {} },
+    setMuted(m) { muted = m; try { localStorage.setItem("sfx_muted", m ? "1" : "0"); } catch (e) {} },
+    play(name) {
+      if (muted || !SOUNDS[name]) return;
+      if (files[name]) {
+        try { const a = files[name].cloneNode(); a.volume = vol; a.play().catch(() => {}); return; } catch (e) {}
+      }
+      const c = boot(); if (!c) return;
+      try { SOUNDS[name](c, master, c.currentTime + 0.01); } catch (e) {}
+    },
+    // Test için: sesi çevrimdışı üretip tepe seviyesini döndürür
+    async measure(name) {
+      const oc = new OfflineAudioContext(1, 44100 * 2, 44100);
+      const m = oc.createGain(); m.gain.value = 0.5; m.connect(oc.destination);
+      SOUNDS[name](oc, m, 0.01);
+      const b = await oc.startRendering(), d = b.getChannelData(0);
+      let peak = 0, last = 0;
+      for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > peak) peak = a; if (a > 0.002) last = i; }
+      return { peak: +peak.toFixed(3), seconds: +(last / 44100).toFixed(2) };
+    },
+  };
+})();
+// Her butona basışta: data-sfx varsa o ses, yoksa varsayılan "tap" (açma/kapama düğmeleri kendi sesini çalar)
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button, label.scan-drop");
+  if (!b || b.classList.contains("toggle") || b.dataset.nosfx) return;
+  Sfx.play(b.dataset.sfx || (b.classList.contains("tab") ? "tab" : "tap"));
+}, true);
+
+function Icon({ name, stroke = 1.7 }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round">
+      {Ic[name] || Ic.devices}
+    </svg>
+  );
+}
+const DEVICE_ICON = { light: "light", plug: "plug", climate: "climate", fan: "fan", robot: "robot" };
+
+/* ---------- Alan grafiği (SVG) ---------- */
+function AreaChart({ data, color, width = 240, height = 54 }) {
+  if (!data || data.length < 2) return <div style={{ height }} />;
+  const vals = data.map((d) => d.value);
+  const min = Math.min(...vals), max = Math.max(...vals);
+  const range = max - min || 1;
+  const stepX = width / (data.length - 1);
+  const pts = data.map((d, i) => [i * stepX, height - 8 - ((d.value - min) / range) * (height - 16)]);
+  const line = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+  const area = line + ` L${width} ${height} L0 ${height} Z`;
+  const id = "g" + color.replace(/[^a-z]/gi, "");
+  return (
+    <svg className="chart" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" height={height}>
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={color} stopOpacity="0.28" />
+          <stop offset="100%" stopColor={color} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d={area} fill={`url(#${id})`} />
+      <path d={line} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/* ---------- Veri kancası ---------- */
+function usePoll(path, interval, deps = []) {
+  const [data, setData] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    const tick = () =>
+      fetch(API + path).then((r) => r.json()).then((d) => alive && setData(d)).catch(() => {});
+    tick();
+    const id = setInterval(tick, interval);
+    return () => { alive = false; clearInterval(id); };
+  }, deps);
+  return data;
+}
+
+/* ---------- Sensörler ---------- */
+const SENSOR_META = {
+  temperature: { label: "Sıcaklık", color: "#f2a63c" },
+  humidity: { label: "Nem", color: "#54c8a6" },
+  air_quality: { label: "Hava Kalitesi", color: "#7aa2f7" },
+};
+
+function SensorCards() {
+  const latest = usePoll("/sensors/latest", 5000) || [];
+  const [hist, setHist] = useState({});
+  useEffect(() => {
+    const tick = () => {
+      ["temperature", "humidity", "air_quality"].forEach((t) =>
+        fetch(API + "/sensors/" + t + "/history?limit=24")
+          .then((r) => r.json())
+          .then((h) => setHist((p) => ({ ...p, [t]: h.slice().reverse() })))
+          .catch(() => {})
+      );
+    };
+    tick();
+    const id = setInterval(tick, 5000);
+    return () => clearInterval(id);
+  }, []);
+
+  if (latest.length === 0)
+    return <div className="empty">Sensör verisi bekleniyor… (backend açık mı?)</div>;
+
+  return (
+    <div className="sensor-grid">
+      {latest.map((s) => {
+        const m = SENSOR_META[s.sensor_type] || { label: s.sensor_type, color: "#888" };
+        return (
+          <div className="sensor-card" key={s.sensor_type}>
+            <div className="label">{m.label}</div>
+            <div className="read">
+              <span className="num">{s.value}</span>
+              <span className="unit">{s.unit}</span>
+            </div>
+            <AreaChart data={hist[s.sensor_type]} color={m.color} />
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ---------- Cihazlar ---------- */
+function DeviceGrid({ devices, onToggle }) {
+  if (!devices) return <div className="empty">Yükleniyor…</div>;
+  const rooms = {};
+  devices.forEach((d) => { (rooms[d.room || "Diğer"] = rooms[d.room || "Diğer"] || []).push(d); });
+  return (
+    <div>
+      {Object.entries(rooms).map(([room, list]) => (
+        <div className="room" key={room}>
+          <div className="room-name">{room}</div>
+          <div className="device-grid">
+            {list.map((d) => {
+              const on = d.state === "on";
+              return (
+                <div className={"device" + (on ? " on" : "")} key={d.id}>
+                  <div className="d-top">
+                    <div className="d-ic"><Icon name={DEVICE_ICON[d.type] || "devices"} /></div>
+                    <button className={"toggle" + (on ? " on" : "")} onClick={() => onToggle(d)}>
+                      <span className="knob" />
+                    </button>
+                  </div>
+                  <div>
+                    <div className="d-name">{d.name}</div>
+                    <div className="d-state">{on ? "Açık" : "Kapalı"}</div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ---------- Robot ---------- */
+const ROBOT_TR = { idle: "Boşta", cleaning: "Temizliyor", paused: "Duraklatıldı",
+  returning: "Üsse dönüyor", charging: "Şarj oluyor" };
+
+function RobotCard() {
+  const robots = usePoll("/robots", 2000) || [];
+  const cmd = (id, command) =>
+    fetch(API + "/robots/" + id + "/command", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ command }),
+    });
+  if (robots.length === 0) return null;
+  return (
+    <div>
+      {robots.map((r) => {
+        const cleaning = r.sim.status === "cleaning";
+        return (
+          <div className={"robot-card" + (cleaning ? " cleaning" : "")} key={r.id}>
+            <div className="robot-top">
+              <div className="robot-ic"><Icon name="robot" /></div>
+              <div>
+                <div className="robot-name">{r.name}</div>
+                <div className="robot-status">{ROBOT_TR[r.sim.status] || r.sim.status}</div>
+              </div>
+            </div>
+            <div className="meter-row">
+              <div className="meter-lab"><span>Temizlik</span><span>{r.sim.progress}%</span></div>
+              <div className="meter"><div className="meter-fill prog" style={{ width: r.sim.progress + "%" }} /></div>
+            </div>
+            <div className="meter-row">
+              <div className="meter-lab"><span>Batarya</span><span>{r.sim.battery}%</span></div>
+              <div className="meter"><div className="meter-fill batt" style={{ width: r.sim.battery + "%" }} /></div>
+            </div>
+            <div className="robot-controls">
+              <button className="btn primary" data-sfx="robotStart" onClick={() => cmd(r.id, "start")}>Başlat</button>
+              <button className="btn" data-sfx="robotPause" onClick={() => cmd(r.id, "pause")}>Duraklat</button>
+              <button className="btn" data-sfx="robotHome" onClick={() => cmd(r.id, "return_home")}>Üsse dön</button>
+              <button className="btn" data-sfx="robotStop" onClick={() => cmd(r.id, "stop")}>Durdur</button>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ---------- Hatırlatmalar ---------- */
+function Reminders({ compact }) {
+  const [rem, setRem] = useState([]);
+  const load = () => fetch(API + "/reminders").then((r) => r.json()).then(setRem).catch(() => {});
+  useEffect(() => { load(); const id = setInterval(load, 8000); return () => clearInterval(id); }, []);
+  const done = (id) => fetch(API + "/reminders/" + id + "/done", { method: "POST" }).then(load);
+  let list = rem;
+  if (compact) list = rem.filter((r) => r.due);
+  if (list.length === 0)
+    return <div className="empty">{compact ? "Bekleyen hatırlatma yok." : "Hatırlatma yok."}</div>;
+  return (
+    <div>
+      {list.map((r) => (
+        <div className={"rem" + (r.due ? " due" : "")} key={r.id}>
+          <div className="rem-ic"><Icon name="bell" /></div>
+          <div className="rem-body">
+            <div className="rem-title">{r.title}</div>
+            <div className="rem-sched">{r.schedule}{r.due ? " · zamanı geldi" : ""}</div>
+          </div>
+          {r.due && <button className="btn primary" data-sfx="success" onClick={() => done(r.id)}>Yaptım</button>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ---------- Ebeveyn ---------- */
+const CAT_COLOR = { oyun: "#f2a63c", sosyal: "#7aa2f7", video: "#e3705c", eğitim: "#54c8a6" };
+
+function ParentalView() {
+  const children = usePoll("/parental/children", 8000) || [];
+  const setLimit = (id, min) =>
+    fetch(API + "/parental/children/" + id + "/limit", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ daily_limit_min: Math.max(0, min) }),
+    });
+  if (children.length === 0) return <div className="empty">Çocuk verisi yükleniyor…</div>;
+  return (
+    <div>
+      <div className="note">
+        Örnek veri · Gerçek üründe Google Family Link / Apple Ekran Süresi'nden,
+        çocuğun bilgisi dahilinde çekilir. Gizli izleme yoktur.
+      </div>
+      <div className="child-grid">
+        {children.map((c) => {
+          const pct = Math.min(100, Math.round((c.used_min / c.daily_limit_min) * 100));
+          const h = (m) => Math.floor(m / 60) + "s " + (m % 60) + "dk";
+          const maxApp = Math.max(...c.apps.map((a) => a.minutes), 1);
+          return (
+            <div className={"child-card" + (c.over_limit ? " over" : "")} key={c.id}>
+              <div className="child-head">
+                <div className="child-av" style={{ background: c.over_limit ? "var(--coral)" : "var(--teal)" }}>
+                  {c.name[0]}
+                </div>
+                <div>
+                  <div className="child-name">{c.name}</div>
+                  <div className="child-dev">{c.device_name}</div>
+                </div>
+                {c.over_limit && <span className="over-tag">Sınır aşıldı</span>}
+              </div>
+
+              <div className="limit-row">
+                <div className="meter-lab">
+                  <span>Bugünkü ekran süresi</span>
+                  <span>{h(c.used_min)} / {h(c.daily_limit_min)}</span>
+                </div>
+                <div className="meter">
+                  <div className="meter-fill" style={{
+                    width: pct + "%",
+                    background: c.over_limit ? "var(--coral)" : "var(--teal)",
+                  }} />
+                </div>
+              </div>
+
+              <div className="app-list">
+                {c.apps.map((a) => (
+                  <div className="app-row" key={a.app_name}>
+                    <span className="app-dot" style={{ background: CAT_COLOR[a.category] || "#888" }} />
+                    <span className="app-name">{a.app_name}</span>
+                    <div className="app-bar">
+                      <div style={{
+                        width: Math.round((a.minutes / maxApp) * 100) + "%",
+                        background: CAT_COLOR[a.category] || "#888",
+                      }} />
+                    </div>
+                    <span className="app-min">{a.minutes}dk</span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="limit-ctrl">
+                <span>Günlük sınır</span>
+                <button className="btn sm" onClick={() => setLimit(c.id, c.daily_limit_min - 30)}>−30</button>
+                <button className="btn sm" onClick={() => setLimit(c.id, c.daily_limit_min + 30)}>+30</button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Bütçe + fiş okuma ---------- */
+const BUD_COLOR = { market: "#54c8a6", elektrik: "#f2a63c", su: "#7aa2f7", "doğalgaz": "#e3705c",
+  internet: "#b48ef0", yemek: "#f08fb0", "ulaşım": "#8bc34a", "sağlık": "#4dd0e1", "diğer": "#8a8f9c" };
+const BUD_CATS = ["market", "elektrik", "su", "doğalgaz", "internet", "yemek", "ulaşım", "sağlık", "diğer"];
+const tl = (n) => Number(n || 0).toLocaleString("tr-TR", { maximumFractionDigits: 2 }) + " ₺";
+
+function BudgetView() {
+  const [tick, setTick] = useState(0);
+  const summary = usePoll("/budget/summary", 600000, [tick]);
+  const expenses = usePoll("/budget/expenses?month=" + new Date().toISOString().slice(0, 7), 600000, [tick]) || [];
+  const empty = { title: "", amount: "", category: "market", spent_on: new Date().toISOString().slice(0, 10), source: "manual" };
+  const [f, setF] = useState(empty);
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const scan = (file) => {
+    if (!file) return;
+    setBusy(true); setMsg("Fiş okunuyor…");
+    const rd = new FileReader();
+    rd.onload = () =>
+      fetch(API + "/budget/scan", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ image_base64: rd.result }) })
+        .then((r) => r.json().then((d) => ({ ok: r.ok, d })))
+        .then(({ ok, d }) => {
+          setBusy(false);
+          if (!ok) { setMsg(d.detail || "Fiş okunamadı"); return; }
+          setF({ title: d.merchant || "Fiş", amount: d.total || "", category: d.category,
+                 spent_on: d.spent_on, source: "receipt" });
+          setMsg(d.total ? "Okundu — bilgileri kontrol edip kaydet." : "Tutar bulunamadı, elle gir.");
+        })
+        .catch(() => { setBusy(false); setMsg("Sunucuya ulaşılamadı"); });
+    rd.readAsDataURL(file);
+  };
+  const save = () => {
+    const amount = parseFloat(String(f.amount).replace(",", "."));
+    if (!f.title.trim() || !(amount > 0)) { setMsg("Ad ve tutar gerekli"); return; }
+    fetch(API + "/budget/expenses", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...f, amount }) })
+      .then(() => { setF(empty); setMsg("Kaydedildi"); setTick((t) => t + 1); });
+  };
+  const del = (id) => fetch(API + "/budget/expenses/" + id, { method: "DELETE" }).then(() => setTick((t) => t + 1));
+
+  const cats = (summary && summary.by_category) || [];
+  const max = Math.max(...cats.map((c) => c.total), 1);
+  const ch = summary && summary.change_pct;
+  return (
+    <div>
+      <div className="bud-top">
+        <div className="bud-stat"><div className="k">Bu ay toplam</div>
+          <div className="v">{tl(summary && summary.total)}</div>
+          <div className="d" style={{ color: ch == null ? "var(--muted)" : ch > 0 ? "var(--coral)" : "var(--teal)" }}>
+            {ch == null ? "Geçen ay verisi yok" : (ch > 0 ? "▲ " : "▼ ") + Math.abs(ch) + "% geçen aya göre"}</div></div>
+        <div className="bud-stat"><div className="k">Harcama sayısı</div>
+          <div className="v">{expenses.length}</div><div className="d" style={{ color: "var(--muted)" }}>bu ay</div></div>
+        <div className="bud-stat"><div className="k">En büyük kalem</div>
+          <div className="v" style={{ fontSize: 26 }}>{cats[0] ? cats[0].category : "—"}</div>
+          <div className="d" style={{ color: "var(--muted)" }}>{cats[0] ? tl(cats[0].total) : "Henüz harcama yok"}</div></div>
+      </div>
+
+      <div className="bud-grid">
+        <div className="bud-card">
+          <h3>Harcama ekle</h3>
+          <label className="scan-drop">
+            {busy ? "Okunuyor…" : "📷 Fiş fotoğrafı seç — tutar, tarih ve kategori otomatik gelir"}
+            <input type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => scan(e.target.files[0])} />
+          </label>
+          <div className="exp-form">
+            <input className="full" placeholder="Ne için? (ör. Migros, elektrik faturası)" value={f.title}
+              onChange={(e) => setF({ ...f, title: e.target.value })} />
+            <input placeholder="Tutar ₺" inputMode="decimal" value={f.amount}
+              onChange={(e) => setF({ ...f, amount: e.target.value })} />
+            <select value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>
+              {BUD_CATS.map((c) => <option key={c} value={c}>{c}</option>)}</select>
+            <input className="full" type="date" value={f.spent_on} onChange={(e) => setF({ ...f, spent_on: e.target.value })} />
+            <button className="btn primary full" data-sfx="success" onClick={save}>Kaydet</button>
+          </div>
+          {msg && <div className="note" style={{ marginTop: 12 }}>{msg}</div>}
+        </div>
+
+        <div className="bud-card">
+          <h3>Kategoriye göre</h3>
+          {cats.length === 0 && <div className="empty">İlk harcamanı ekle, dağılım burada görünür.</div>}
+          {cats.map((c) => (
+            <div className="cat-row" key={c.category}>
+              <span className="nm">{c.category}</span>
+              <div className="bar"><div style={{ width: (c.total / max) * 100 + "%", background: BUD_COLOR[c.category] || "#888" }} /></div>
+              <span className="amt">{tl(c.total)}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="bud-card" style={{ marginTop: 16 }}>
+        <h3>Bu ayın harcamaları</h3>
+        {expenses.length === 0 && <div className="empty">Henüz harcama yok.</div>}
+        {expenses.map((e) => (
+          <div className="exp-row" key={e.id}>
+            <span className="app-dot" style={{ background: BUD_COLOR[e.category] || "#888" }} />
+            <div className="t">{e.title}<small>{e.category} · {e.spent_on}{e.source === "receipt" ? " · fişten" : ""}</small></div>
+            <b>{tl(e.amount)}</b>
+            <button className="x" title="Sil" data-sfx="delete" onClick={() => del(e.id)}>×</button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Acil durum ---------- */
+const ALERT_TR = { fire: "Yangın", gas: "Gaz", water: "Su", earthquake: "Deprem", sos: "SOS" };
+
+function post(path, body) {
+  return fetch(API + path, { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body || {}) }).then((r) => r.json());
+}
+
+function EmergencyView({ me }) {
+  const [tick, setTick] = useState(0);
+  const numbers = usePoll("/emergency/numbers", 600000) || [];
+  const contacts = usePoll("/emergency/contacts", 600000, [tick]) || [];
+  const quakes = usePoll("/emergency/earthquakes", 300000);
+  const channels = usePoll("/emergency/channels", 600000) || [];
+  const [armed, setArmed] = useState(false);
+  const [sent, setSent] = useState("");
+  const [f, setF] = useState({ name: "", phone: "", email: "" });
+  const [drill, setDrill] = useState("");
+
+  const sos = () => {
+    if (!armed) { setArmed(true); setTimeout(() => setArmed(false), 4000); return; }
+    setArmed(false);
+    post("/emergency/trigger", { type: "sos", message: (me ? me.name : "Bir aile üyesi") + " acil yardım istedi", source: "sos_button" })
+      .then(() => setSent("Aileye acil çağrı gönderildi. Ulaşamazsan 112'yi ara."));
+  };
+  const addContact = () => {
+    if (!f.name.trim()) return;
+    post("/emergency/contacts", { ...f, priority: contacts.length + 1 }).then(() => { setF({ name: "", phone: "", email: "" }); setTick((t) => t + 1); });
+  };
+  const delContact = (id) => fetch(API + "/emergency/contacts/" + id, { method: "DELETE" }).then(() => setTick((t) => t + 1));
+  const runDrill = (type) => post("/emergency/trigger", { type, test: true, source: "drill" })
+    .then(() => setDrill(ALERT_TR[type] + " tatbikatı başlatıldı — cihazlara dokunulmadı."));
+
+  return (
+    <div>
+      <div className="note warn">
+        Bu uygulama sertifikalı duman, gaz ve su dedektörlerinin yerini tutmaz. Dedektör sinyalini işler,
+        aileyi bilgilendirir. Gerçek acil durumda önce 112'yi ara.
+      </div>
+
+      <button className={"sos-btn" + (armed ? " armed" : "")} data-sfx={armed ? "alarm" : "tap"} onClick={sos}>
+        <span className="sos-big">SOS</span>
+        <span>{armed ? "Göndermek için tekrar dokun" : "Aileye acil çağrı gönder"}</span>
+      </button>
+      {sent && <div className="ha-msg ok">{sent}</div>}
+
+      <div className="bud-card" style={{ marginTop: 16 }}>
+        <h3>Acil numaralar</h3>
+        <div className="dial-grid">
+          {numbers.map((n) => (
+            <a className="dial" key={n.number} href={"tel:" + n.number}>
+              <b>{n.number}</b><span>{n.name}</span>
+            </a>
+          ))}
+        </div>
+      </div>
+
+      <div className="bud-card" style={{ marginTop: 16 }}>
+        <h3>Acil kişiler</h3>
+        <div className="note" style={{ marginBottom: 10 }}>
+          Alarm çalınca sırayla bilgilendirilir. Biri onaylamazsa sıradaki kişiye geçilir.
+        </div>
+        {contacts.length === 0 && <div className="empty">Henüz kişi yok. Önce en az bir kişi ekle.</div>}
+        {contacts.map((c, i) => (
+          <div className="exp-row" key={c.id}>
+            <span className="rank">{i + 1}</span>
+            <div className="t">{c.name}<small>{[c.phone, c.email].filter(Boolean).join(" · ") || "iletişim bilgisi yok"}</small></div>
+            {c.phone && <a className="btn sm" href={"tel:" + c.phone}>Ara</a>}
+            <button className="x" data-sfx="delete" onClick={() => delContact(c.id)}>×</button>
+          </div>
+        ))}
+        <div className="exp-form" style={{ marginTop: 12 }}>
+          <input className="full" placeholder="Ad" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+          <input placeholder="Telefon" inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
+          <input placeholder="E-posta" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
+          <button className="btn primary full" data-sfx="success" onClick={addContact}>Kişi ekle</button>
+        </div>
+      </div>
+
+      <div className="bud-card" style={{ marginTop: 16 }}>
+        <h3>Tatbikat</h3>
+        <div className="note" style={{ marginBottom: 10 }}>Gerçek alarm gibi bildirim gider ama cihazlara dokunulmaz.</div>
+        <div className="drill-row">
+          {["fire", "gas", "water", "earthquake"].map((t) => (
+            <button key={t} className="btn" data-sfx="notify" onClick={() => runDrill(t)}>{ALERT_TR[t]}</button>
+          ))}
+        </div>
+        {drill && <div className="ha-msg ok">{drill}</div>}
+      </div>
+
+      <div className="bud-card" style={{ marginTop: 16 }}>
+        <h3>Yakın depremler</h3>
+        {!quakes && <div className="empty">Yükleniyor…</div>}
+        {quakes && quakes.error && <div className="empty">{quakes.error}</div>}
+        {quakes && !quakes.error && quakes.quakes.length === 0 && <div className="empty">Son 3 günde çevrede (400 km) kayıt yok.</div>}
+        {quakes && quakes.quakes.map((q) => (
+          <div className="exp-row" key={q.id}>
+            <span className={"mag" + (q.magnitude >= 4.5 ? " big" : "")}>{q.magnitude.toFixed(1)}</span>
+            <div className="t">{q.place || "—"}<small>{q.time} · {q.distance_km} km · {q.source}</small></div>
+          </div>
+        ))}
+        {quakes && quakes.source && <div className="meta-line">Kaynak: {quakes.source}. Resmi uyarılar için AFAD'ı takip et.</div>}
+      </div>
+
+      <div className="meta-line" style={{ marginTop: 14 }}>
+        Bildirim kanalları: {channels.map((c) => c.channel + (c.enabled ? " ✓" : " ✗")).join("  ")}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Aile merkezi ---------- */
+function FamilyView({ me, setMe }) {
+  const [tick, setTick] = useState(0);
+  const members = usePoll("/family/members", 5000, [tick]) || [];
+  const [tab, setTab] = useState("chat");
+  const [nm, setNm] = useState({ name: "", role: "parent" });
+  const myId = me ? me.id : null;
+  const status = (m) => ({ safe: ["İyi", "var(--teal)"], help: ["Yardım", "var(--coral)"], unknown: ["—", "var(--faint)"] }[m.status]);
+
+  const addMember = () => {
+    if (!nm.name.trim()) return;
+    post("/family/members", nm).then((m) => { setNm({ name: "", role: "parent" }); setTick((t) => t + 1); if (!me) setMe(m); });
+  };
+  const setStatus = (s) => me && post("/family/members/" + me.id + "/status", { status: s }).then(() => setTick((t) => t + 1));
+
+  return (
+    <div>
+      <div className="bud-card">
+        <h3>Aile</h3>
+        {members.length === 0 && <div className="empty">Aile üyelerini ekleyerek başla.</div>}
+        <div className="member-row">
+          {members.map((m) => {
+            const [lab, col] = status(m);
+            return (
+              <button key={m.id} className={"member" + (m.id === myId ? " me" : "")} onClick={() => setMe(m)}>
+                <span className="av" style={{ background: col }}>{m.name[0]}</span>
+                <span className="mn">{m.name}</span>
+                <span className="ms" style={{ color: col }}>{lab}</span>
+              </button>
+            );
+          })}
+        </div>
+        {me ? (
+          <div className="checkin">
+            <span>{me.name} olarak:</span>
+            <button className="btn sm" data-sfx="success" onClick={() => setStatus("safe")}>İyiyim</button>
+            <button className="btn sm danger" data-sfx="alarm" onClick={() => setStatus("help")}>Yardım lazım</button>
+          </div>
+        ) : members.length > 0 && <div className="note" style={{ marginTop: 10 }}>Kim olduğunu seçmek için bir üyeye dokun.</div>}
+        <div className="exp-form" style={{ marginTop: 12 }}>
+          <input placeholder="Yeni üye adı" value={nm.name} onChange={(e) => setNm({ ...nm, name: e.target.value })} />
+          <select value={nm.role} onChange={(e) => setNm({ ...nm, role: e.target.value })}>
+            <option value="parent">Ebeveyn</option><option value="child">Çocuk</option></select>
+          <button className="btn full" onClick={addMember}>Üye ekle</button>
+        </div>
+      </div>
+
+      <div className="seg">
+        {[["chat", "Sohbet"], ["task", "Görevler"], ["shopping", "Alışveriş"], ["cal", "Takvim"]].map(([id, lab]) => (
+          <button key={id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>{lab}</button>
+        ))}
+      </div>
+      {tab === "chat" && <FamilyChat me={me} />}
+      {(tab === "task" || tab === "shopping") && <FamilyList kind={tab} key={tab} />}
+      {tab === "cal" && <FamilyCalendar />}
+    </div>
+  );
+}
+
+function FamilyChat({ me }) {
+  const [tick, setTick] = useState(0);
+  const msgs = usePoll("/family/messages", 3000, [tick]) || [];
+  const [text, setText] = useState("");
+  const end = useRef(null);
+  useEffect(() => { if (end.current) end.current.scrollIntoView({ block: "end" }); }, [msgs.length]);
+  const send = () => {
+    if (!text.trim()) return;
+    post("/family/messages", { member_id: me ? me.id : null, author: me ? me.name : "Ben", body: text })
+      .then(() => { setText(""); setTick((t) => t + 1); });
+  };
+  return (
+    <div className="bud-card">
+      <div className="chat">
+        {msgs.length === 0 && <div className="empty">İlk mesajı sen yaz.</div>}
+        {msgs.map((m) => m.kind === "system" ? (
+          <div className="sys" key={m.id}>{m.body}</div>
+        ) : (
+          <div className={"bub" + (me && m.member_id === me.id ? " mine" : "")} key={m.id}>
+            <small>{m.author}</small>{m.body}
+          </div>
+        ))}
+        <div ref={end} />
+      </div>
+      <div className="chat-in">
+        <input placeholder="Mesaj yaz…" value={text} onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && send()} />
+        <button className="btn primary" data-sfx="message" onClick={send}>Gönder</button>
+      </div>
+    </div>
+  );
+}
+
+function FamilyList({ kind }) {
+  const [tick, setTick] = useState(0);
+  const items = usePoll("/family/items?kind=" + kind, 5000, [tick, kind]) || [];
+  const [t, setT] = useState("");
+  const add = () => { if (!t.trim()) return; post("/family/items", { kind, title: t }).then(() => { setT(""); setTick((x) => x + 1); }); };
+  const tog = (id) => fetch(API + "/family/items/" + id + "/toggle", { method: "POST" }).then(() => setTick((x) => x + 1));
+  const del = (id) => fetch(API + "/family/items/" + id, { method: "DELETE" }).then(() => setTick((x) => x + 1));
+  return (
+    <div className="bud-card">
+      {items.length === 0 && <div className="empty">{kind === "task" ? "Görev yok." : "Liste boş."}</div>}
+      {items.map((i) => (
+        <div className="exp-row" key={i.id}>
+          <button className={"chk" + (i.done ? " on" : "")} data-sfx={i.done ? "off" : "on"} onClick={() => tog(i.id)}>{i.done ? "✓" : ""}</button>
+          <div className="t" style={i.done ? { textDecoration: "line-through", color: "var(--faint)" } : null}>{i.title}</div>
+          <button className="x" data-sfx="delete" onClick={() => del(i.id)}>×</button>
+        </div>
+      ))}
+      <div className="chat-in" style={{ marginTop: 10 }}>
+        <input placeholder={kind === "task" ? "Yeni görev" : "Alınacak şey"} value={t}
+          onChange={(e) => setT(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} />
+        <button className="btn primary" data-sfx="success" onClick={add}>Ekle</button>
+      </div>
+    </div>
+  );
+}
+
+function FamilyCalendar() {
+  const [tick, setTick] = useState(0);
+  const evs = usePoll("/family/events", 10000, [tick]) || [];
+  const [f, setF] = useState({ title: "", starts_on: new Date().toISOString().slice(0, 10), starts_at: "" });
+  const add = () => { if (!f.title.trim()) return; post("/family/events", { ...f, starts_at: f.starts_at || null }).then(() => { setF({ ...f, title: "" }); setTick((x) => x + 1); }); };
+  const del = (id) => fetch(API + "/family/events/" + id, { method: "DELETE" }).then(() => setTick((x) => x + 1));
+  return (
+    <div className="bud-card">
+      {evs.length === 0 && <div className="empty">Yaklaşan etkinlik yok.</div>}
+      {evs.map((e) => (
+        <div className="exp-row" key={e.id}>
+          <div className="t">{e.title}<small>{e.starts_on}{e.starts_at ? " · " + e.starts_at : ""}</small></div>
+          <button className="x" data-sfx="delete" onClick={() => del(e.id)}>×</button>
+        </div>
+      ))}
+      <div className="exp-form" style={{ marginTop: 12 }}>
+        <input className="full" placeholder="Etkinlik (ör. veli toplantısı)" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
+        <input type="date" value={f.starts_on} onChange={(e) => setF({ ...f, starts_on: e.target.value })} />
+        <input type="time" value={f.starts_at} onChange={(e) => setF({ ...f, starts_at: e.target.value })} />
+        <button className="btn primary full" data-sfx="success" onClick={add}>Takvime ekle</button>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Bildirim kutusu (zil) ---------- */
+function InboxSheet({ inbox, onClose }) {
+  const items = (inbox && inbox.items) || [];
+  const readAll = () => fetch(API + "/notifications/read", { method: "POST" });
+  useEffect(() => { readAll(); }, []);
+  const col = { critical: "var(--coral)", warning: "var(--amber)", info: "var(--teal)" };
+  return (
+    <div className="sheet-back" onClick={onClose}>
+      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-head"><h3>Bildirimler</h3><button className="x" onClick={onClose}>×</button></div>
+        {items.length === 0 && <div className="empty">Bildirim yok.</div>}
+        {items.map((n) => (
+          <div className="notif" key={n.id}>
+            <span className="app-dot" style={{ background: col[n.level] || "#888" }} />
+            <div><b>{n.title}</b>{n.body && <small>{n.body}</small>}<small>{n.created_at.replace("T", " ").slice(0, 16)}</small></div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Cihaz ekleme formu ---------- */
+
+const TYPES = [
+  { v: "light", t: "Işık" }, { v: "plug", t: "Priz" }, { v: "climate", t: "Klima" },
+  { v: "fan", t: "Fan" }, { v: "robot", t: "Robot" },
+];
+function DeviceAddForm({ onAdded }) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [type, setType] = useState("light");
+  const [room, setRoom] = useState("");
+  const submit = () => {
+    if (!name.trim()) return;
+    fetch(API + "/devices", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, type, room: room || null }),
+    }).then(() => { setName(""); setRoom(""); setOpen(false); onAdded && onAdded(); });
+  };
+  if (!open)
+    return <button className="btn add-btn" onClick={() => setOpen(true)}>
+      <Icon name="plus" /> Cihaz Ekle</button>;
+  return (
+    <div className="add-form">
+      <input className="inp" placeholder="Cihaz adı (ör. Mutfak Lambası)"
+        value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+      <select className="inp" value={type} onChange={(e) => setType(e.target.value)}>
+        {TYPES.map((t) => <option key={t.v} value={t.v}>{t.t}</option>)}
+      </select>
+      <input className="inp" placeholder="Oda (ör. Salon)" value={room} onChange={(e) => setRoom(e.target.value)} />
+      <button className="btn primary" data-sfx="success" onClick={submit}>Ekle</button>
+      <button className="btn" onClick={() => setOpen(false)}>İptal</button>
+    </div>
+  );
+}
+
+/* ---------- Bağlantılar ---------- */
+function IntegrationsView({ onImported }) {
+  const [list, setList] = useState([]);
+  const [url, setUrl] = useState("http://localhost:8123");
+  const [token, setToken] = useState("");
+  const [msg, setMsg] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const load = () => fetch(API + "/integrations").then((r) => r.json()).then(setList).catch(() => {});
+  useEffect(load, []);
+  const connect = () => {
+    setBusy(true); setMsg(null);
+    fetch(API + "/integrations/home_assistant/connect", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ base_url: url, token }),
+    }).then((r) => r.json()).then((d) => {
+      setBusy(false);
+      if (d.ok) { setMsg({ ok: true, text: `Bağlandı — ${d.imported} cihaz içe aktarıldı.` }); load(); onImported && onImported(); }
+      else setMsg({ ok: false, text: d.error });
+    }).catch(() => { setBusy(false); setMsg({ ok: false, text: "Bağlantı hatası." }); });
+  };
+  const haConnected = list.find((i) => i.id === "home_assistant")?.connected;
+  return (
+    <div>
+      <div className="note">
+        Markalarla tek tek uğraşmak yerine uygulama <b>Home Assistant</b>'a bağlanır;
+        o Home Connect (Bosch), Hue, Tuya dahil tüm markaları destekler.
+      </div>
+      <div className="integ-grid">
+        {list.map((i) => (
+          <div className={"integ-card" + (i.connected ? " on" : "")} key={i.id}>
+            <div className="integ-top">
+              <div className="integ-ic"><Icon name="link" /></div>
+              {i.connected && <span className="integ-badge"><Icon name="check" stroke={2.5} /> Erişilebilir</span>}
+            </div>
+            <div className="integ-name">{i.name}</div>
+            <div className="integ-desc">{i.desc}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="block" style={{ marginTop: 28 }}>
+        <div className="block-head"><h2>Home Assistant bağla</h2>
+          <span className="meta">{haConnected ? "bağlı" : "bağlı değil"}</span></div>
+        <div className="ha-form">
+          <label>Adres</label>
+          <input className="inp" value={url} onChange={(e) => setUrl(e.target.value)} />
+          <label>Erişim anahtarı (token)</label>
+          <input className="inp" type="password" placeholder="Long-Lived Access Token"
+            value={token} onChange={(e) => setToken(e.target.value)} />
+          <button className="btn primary" onClick={connect} disabled={busy}>
+            {busy ? "Bağlanıyor…" : "Bağlan ve cihazları içe aktar"}</button>
+          {msg && <div className={"ha-msg " + (msg.ok ? "ok" : "err")}>{msg.text}</div>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Uygulama ---------- */
+/* ---------- Modül kimlikleri: her modülün kendi amblemi ve rengi ---------- */
+const EMB = {
+  devices: <g><path d="M9 18h6M10 21h4" /><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z" fill="currentColor" fillOpacity=".28" /></g>,
+  sensors: <g><path d="M10 14.8V5a2 2 0 0 1 4 0v9.8a4 4 0 1 1-4 0z" fill="currentColor" fillOpacity=".22" /><path d="M12 9v7" /><circle cx="12" cy="17" r="1.6" fill="currentColor" /><path d="M17.5 6.5h3M17.5 10h2" /></g>,
+  robot: <g><circle cx="12" cy="12" r="8.5" fill="currentColor" fillOpacity=".2" /><circle cx="12" cy="12" r="3.4" /><path d="M5.4 6.8A8.5 8.5 0 0 1 12 3.5" /><circle cx="12" cy="12" r=".9" fill="currentColor" /></g>,
+  family: <g><path d="M3 11.5 12 4l9 7.5" /><path d="M5.5 10v9.5h13V10" fill="currentColor" fillOpacity=".2" /><path d="M12 16.6s-3-1.7-3-3.8a1.7 1.7 0 0 1 3-1 1.7 1.7 0 0 1 3 1c0 2.1-3 3.8-3 3.8z" fill="currentColor" /></g>,
+  emergency: <g><path d="M12 2.8 4.5 5.8v5.4c0 4.7 3.1 8.2 7.5 10 4.4-1.8 7.5-5.3 7.5-10V5.8z" fill="currentColor" fillOpacity=".22" /><path d="M12 8v5" /><circle cx="12" cy="16" r="1" fill="currentColor" /></g>,
+  budget: <g><path d="M3.5 7.5a2 2 0 0 1 2-2H17v3" /><rect x="3.5" y="7.5" width="17" height="12" rx="2.2" fill="currentColor" fillOpacity=".2" /><path d="M20.5 12.5h-4a1.8 1.8 0 0 0 0 3.6h4" /></g>,
+  parental: <g><path d="M12 2.8 4.5 5.8v5.4c0 4.7 3.1 8.2 7.5 10 4.4-1.8 7.5-5.3 7.5-10V5.8z" /><circle cx="12" cy="10" r="2.2" fill="currentColor" /><path d="M8.2 16c.6-2 2-3 3.8-3s3.2 1 3.8 3" /></g>,
+  reminders: <g><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 15 6 10z" fill="currentColor" fillOpacity=".22" /><path d="M10 19.5a2 2 0 0 0 4 0" /></g>,
+  integrations: <g><circle cx="6" cy="7" r="2.4" fill="currentColor" fillOpacity=".3" /><circle cx="18" cy="7" r="2.4" fill="currentColor" fillOpacity=".3" /><circle cx="12" cy="18" r="2.4" fill="currentColor" fillOpacity=".3" /><path d="M8.2 8.2 10.6 16M15.8 8.2 13.4 16M8.4 7h7.2" /></g>,
+  ai: <g><path d="M10 3.5 11.8 9l5.5 1.8-5.5 1.8L10 18l-1.8-5.4L2.7 10.8 8.2 9z" fill="currentColor" fillOpacity=".25" /><path d="M18 3v4M16 5h4M18.5 15v3.5M16.8 16.8h3.4" /></g>,
+  settings: <g><circle cx="12" cy="12" r="3.2" /><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" /></g>,
+  home: <g><path d="M3 11.5 12 4l9 7.5" /><path d="M5.5 10v9.5h13V10" fill="currentColor" fillOpacity=".2" /></g>,
+};
+const MODULES = [
+  { id: "devices", label: "Cihazlar", sub: "Işık, priz, klima, fan", g: ["#f7b955", "#d4822a"] },
+  { id: "sensors", label: "Ortam", sub: "Sıcaklık, nem, hava kalitesi", g: ["#5fd3b0", "#2a8f78"] },
+  { id: "robot", label: "Robot", sub: "Süpürgeyi başlat ve izle", g: ["#7aa2f7", "#3f5fc4"] },
+  { id: "family", label: "Aile", sub: "Sohbet, görev, takvim", g: ["#f58fb4", "#c24877"] },
+  { id: "emergency", label: "Acil durum", sub: "Alarm, SOS, afet bilgisi", g: ["#f0806a", "#b9382a"] },
+  { id: "budget", label: "Bütçe", sub: "Harcamalar ve fiş okuma", g: ["#8bd16a", "#4a9a3a"] },
+  { id: "parental", label: "Ebeveyn", sub: "Çocukların ekran süresi", g: ["#b48ef0", "#6f45c2"] },
+  { id: "reminders", label: "Hatırlatmalar", sub: "Yem, sulama, günlük işler", g: ["#f2cf55", "#c99a1a"] },
+  { id: "integrations", label: "Bağlantılar", sub: "Home Assistant ve markalar", g: ["#58c8e0", "#2a8aa8"] },
+  { id: "ai", label: "Yapay zeka", sub: "Akıllı öneriler", g: ["#c8a6ff", "#7b5ad6"], soon: true },
+  { id: "settings", label: "Ayarlar", sub: "Konum, ses, alarm", g: ["#9aa3b8", "#566075"] },
+];
+const MOD = Object.fromEntries(MODULES.map((m) => [m.id, m]));
+const TABS = [
+  { id: "overview", label: "Ev", icon: "home" },
+  { id: "devices", label: "Cihazlar", icon: "devices" },
+  { id: "family", label: "Aile", icon: "family" },
+  { id: "emergency", label: "Acil", icon: "emergency" },
+  { id: "settings", label: "Ayarlar", icon: "settings" },
+];
+const TAB_IDS = TABS.map((t) => t.id);
+
+function Glyph({ id, stroke = 1.8 }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke}
+      strokeLinecap="round" strokeLinejoin="round">{EMB[id] || EMB.home}</svg>
+  );
+}
+function Emblem({ id, size = 46 }) {
+  const m = MOD[id] || { g: ["#888", "#555"] };
+  return (
+    <span className="emblem" style={{ width: size, height: size, borderRadius: size * 0.3,
+      background: "linear-gradient(145deg," + m.g[0] + "," + m.g[1] + ")", boxShadow: "0 6px 18px " + m.g[1] + "66" }}>
+      <Glyph id={id} />
+    </span>
+  );
+}
+
+/* ---------- Ev illüstrasyonu (kodla çizilmiş) ---------- */
+function HeroHouse({ lit }) {
+  const win = lit ? "#ffd98a" : "#41465a";
+  return (
+    <svg viewBox="0 0 240 150" className="hero-svg" aria-hidden="true">
+      <defs>
+        <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stopColor="#f2a63c" stopOpacity={lit ? ".5" : ".12"} /><stop offset="1" stopColor="#f2a63c" stopOpacity="0" /></radialGradient>
+      </defs>
+            <circle cx="200" cy="30" r="11" fill="#f4e7c3" /><circle cx="205" cy="27" r="10" fill="#242848" />
+      {[[30, 24], [62, 14], [96, 30], [150, 18], [176, 46], [20, 58]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="1.1" fill="#f4e7c3" opacity=".7" />)}
+      <ellipse cx="120" cy="122" rx="82" ry="30" fill="url(#glow)" />
+      <path d="M0 122c40-8 80-6 120-2s80 4 120-2V150H0z" fill="#17252a" />
+      <rect x="150" y="50" width="10" height="22" fill="#3a3550" />
+      <rect x="70" y="76" width="92" height="50" fill="#2d3248" />
+      <path d="M62 78 116 38l54 40z" fill="#43365a" />
+      <rect x="82" y="90" width="20" height="18" rx="2" fill={win} /><rect x="124" y="90" width="20" height="18" rx="2" fill={win} />
+      <path d="M92 90v18M82 99h20M134 90v18M124 99h20" stroke="#2d3248" strokeWidth="1.4" />
+      <rect x="106" y="104" width="14" height="22" rx="2" fill="#7a5530" /><circle cx="117" cy="116" r="1" fill="#f2cf55" />
+      <circle cx="40" cy="108" r="16" fill="#1f4a3e" /><rect x="38" y="116" width="4" height="12" fill="#4a3a2a" />
+      <circle cx="196" cy="112" r="12" fill="#256050" /><rect x="194" y="118" width="4" height="10" fill="#4a3a2a" />
+    </svg>
+  );
+}
+
+/* ---------- Modül kartları (canlı özetli) ---------- */
+function ModuleGrid({ go, devices, alerts, dueCount }) {
+  const robots = usePoll("/robots", 5000) || [];
+  const budget = usePoll("/budget/summary", 30000);
+  const members = usePoll("/family/members", 8000) || [];
+  const kids = usePoll("/parental/summary", 15000);
+  const sens = usePoll("/sensors/latest", 15000) || [];
+  const integ = usePoll("/integrations", 30000) || [];
+  const on = devices ? devices.filter((d) => d.state === "on").length : 0;
+  const temp = sens.find((s) => s.sensor_type === "temperature");
+  const r0 = robots[0];
+  const helpN = members.filter((m) => m.status === "help").length;
+  const live = {
+    devices: devices ? (on + " açık · " + devices.length + " cihaz") : "…",
+    sensors: temp ? (temp.value + "°C dışarıda") : "Veri bekleniyor",
+    robot: r0 ? ((ROBOT_TR[r0.sim.status] || r0.sim.status) + (r0.sim.status === "cleaning" ? " %" + r0.sim.progress : "")) : "—",
+    family: members.length ? (members.length + " üye" + (helpN ? " · " + helpN + " yardım" : "")) : "Üye ekle",
+    emergency: alerts.length ? (alerts.length + " aktif alarm") : "Alarm yok",
+    budget: budget ? (Number(budget.total).toLocaleString("tr-TR") + " ₺ bu ay") : "…",
+    parental: kids ? (kids.child_count ? kids.child_count + " çocuk" + (kids.over_limit_count ? " · " + kids.over_limit_count + " sınırda" : "") : "Çocuk yok") : "…",
+    reminders: dueCount ? (dueCount + " bekliyor") : "Hepsi tamam",
+    integrations: integ.length && integ[0].connected ? "Home Assistant bağlı" : "Bağlı değil",
+    ai: "Yakında",
+    settings: "Konum, ses, alarm",
+  };
+  return (
+    <div className="mod-grid">
+      {MODULES.filter((m) => m.id !== "settings").map((m) => (
+        <button key={m.id} className={"mod-tile" + (m.soon ? " soon" : "") + (m.id === "emergency" && alerts.length ? " alarm" : "")}
+          onClick={() => go(m.id)} style={{ "--mc": m.g[0] }}>
+          <Emblem id={m.id} size={44} />
+          <span className="mt-name">{m.label}</span>
+          <span className="mt-live">{live[m.id]}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* ---------- Sayfa başlığı (amblem + başlık + geri) ---------- */
+function PageHead({ id, onBack }) {
+  const m = MOD[id];
+  return (
+    <div className="page-head" style={{ background: "linear-gradient(120deg," + m.g[1] + "40, transparent 70%), var(--surface)", borderColor: m.g[1] + "55" }}>
+      {onBack && <button className="ph-back" onClick={onBack} aria-label="Geri">‹</button>}
+      <Emblem id={id} size={52} />
+      <div><h1>{m.label}</h1><p>{m.sub}</p></div>
+    </div>
+  );
+}
+
+function AIView() {
+  const plan = ["Sensör ve harcama verisinden öneriler (\"nem yüksek, fanı aç\")", "Elektrik faturası artışı uyarısı", "Yazı veya sesle komut (\"salon lambasını kapat\")", "Çocuk ekran süresi özeti"];
+  return (
+    <div className="bud-card">
+      <h3>Yakında</h3>
+      <div className="note" style={{ marginBottom: 12 }}>Bu modül henüz yapılmadı. Planlanan ilk özellikler:</div>
+      {plan.map((p) => <div className="exp-row" key={p}><span className="app-dot" style={{ background: "#c8a6ff" }} /><div className="t">{p}</div></div>)}
+    </div>
+  );
+}
+
+/* ---------- Ayarlar ---------- */
+function SettingsView({ me, setMe, muted, setMuted, go }) {
+  const [tick, setTick] = useState(0);
+  const cfg = usePoll("/settings", 600000, [tick]);
+  const members = usePoll("/family/members", 600000) || [];
+  const channels = usePoll("/emergency/channels", 600000) || [];
+  const [vol, setVol] = useState(Sfx.volume);
+  const [msg, setMsg] = useState("");
+  const save = (patch) => post("/settings", patch).then((r) => {
+    if (r.detail) setMsg(typeof r.detail === "string" ? r.detail : "Geçersiz değer"); else { setMsg("Kaydedildi"); setTick((t) => t + 1); }
+  });
+  const v = cfg ? cfg.values : null;
+  const Row = ({ label, hint, children }) => (
+    <div className="set-row"><div className="set-l">{label}{hint && <small>{hint}</small>}</div><div className="set-r">{children}</div></div>
+  );
+  return (
+    <div>
+      <div className="bud-card">
+        <h3>Profil</h3>
+        <Row label="Bu cihazı kullanan" hint="Sohbet ve durum bildirimi bu isimle gider">
+          <select className="sel" value={me ? me.id : ""} onChange={(e) => setMe(members.find((m) => String(m.id) === e.target.value) || null)}>
+            <option value="">Seç…</option>
+            {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+          </select>
+        </Row>
+        {members.length === 0 && <div className="note">Önce Aile sayfasından üye ekle.</div>}
+      </div>
+
+      <div className="bud-card" style={{ marginTop: 14 }}>
+        <h3>Ses</h3>
+        <Row label="Ses efektleri">
+          <button className={"switch" + (muted ? "" : " on")} data-nosfx="1" aria-label="Ses efektleri"
+            onClick={() => { const m = !muted; Sfx.setMuted(m); setMuted(m); if (!m) Sfx.play("on"); }}><i /></button>
+        </Row>
+        <Row label="Ses seviyesi">
+          <input type="range" min="0" max="100" value={Math.round(vol * 100)} className="range"
+            onChange={(e) => { const x = e.target.value / 100; setVol(x); Sfx.setVolume(x); }}
+            onMouseUp={() => Sfx.play("success")} onTouchEnd={() => Sfx.play("success")} />
+        </Row>
+      </div>
+
+      <div className="bud-card" style={{ marginTop: 14 }}>
+        <h3>Konum</h3>
+        <Row label="Şehir" hint="Dış hava verisi ve deprem takibi bu konuma göre">
+          <select className="sel" value={v ? v.city : ""} onChange={(e) => save({ city: e.target.value })}>
+            {cfg && cfg.cities.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
+          </select>
+        </Row>
+      </div>
+
+      <div className="bud-card" style={{ marginTop: 14 }}>
+        <h3>Acil durum</h3>
+        <Row label="Deprem alarmı eşiği" hint="Bu büyüklük ve üstü yakın depremde alarm çalar">
+          <select className="sel" value={v ? Number(v.quake_min_mag).toFixed(1) : ""} onChange={(e) => save({ quake_min_mag: parseFloat(e.target.value) })}>
+            {["3.5", "4.0", "4.5", "5.0", "5.5", "6.0"].map((x) => <option key={x} value={x}>M {x}</option>)}
+          </select>
+        </Row>
+        <Row label="Yükselme süresi" hint="Alarm onaylanmazsa sıradaki kişiye geçme süresi">
+          <select className="sel" value={v ? v.escalation_wait : ""} onChange={(e) => save({ escalation_wait: parseInt(e.target.value, 10) })}>
+            {[30, 60, 120, 300].map((x) => <option key={x} value={x}>{x} sn</option>)}
+          </select>
+        </Row>
+        <Row label="Acil kişiler"><button className="btn sm" onClick={() => go("emergency")}>Düzenle</button></Row>
+        {msg && <div className="meta-line">{msg}</div>}
+      </div>
+
+      <div className="bud-card" style={{ marginTop: 14 }}>
+        <h3>Bildirim kanalları</h3>
+        {channels.map((c) => (
+          <Row key={c.channel} label={({ in_app: "Uygulama içi", email: "E-posta", sms: "SMS" })[c.channel] || c.channel}
+            hint={c.channel === "email" && !c.enabled ? "backend/.env içinde SMTP ayarı gerekir" : c.channel === "sms" ? "Ücretli sağlayıcı gerekir" : ""}>
+            <span className={"pill" + (c.enabled ? " ok" : "")}>{c.enabled ? "Açık" : "Kapalı"}</span>
+          </Row>
+        ))}
+      </div>
+
+      <div className="bud-card" style={{ marginTop: 14 }}>
+        <h3>Cihaz bağlantıları</h3>
+        <Row label="Home Assistant ve markalar" hint="Bosch Home Connect, Philips Hue, Tuya…"><button className="btn sm" onClick={() => go("integrations")}>Aç</button></Row>
+      </div>
+
+      <div className="meta-line" style={{ margin: "16px 4px 0" }}>
+        Akıllı Ev · sürüm 0.5 · Hava: Open-Meteo · Deprem: AFAD / USGS. Bu uygulama sertifikalı duman, gaz ve su dedektörlerinin yerini tutmaz.
+      </div>
+    </div>
+  );
+}
+
+function greeting() {
+  const h = new Date().getHours();
+  if (h < 6) return "İyi geceler";
+  if (h < 12) return "Günaydın";
+  if (h < 18) return "İyi günler";
+  return "İyi akşamlar";
+}
+
+function App() {
+  const [view, setView] = useState("overview");
+  const [devices, setDevices] = useState(null);
+  const [online, setOnline] = useState(true);
+  const [reminders, setReminders] = useState([]);
+
+  const loadDevices = () =>
+    fetch(API + "/devices").then((r) => r.json())
+      .then((d) => { setDevices(d); setOnline(true); })
+      .catch(() => setOnline(false));
+  useEffect(() => { loadDevices(); const id = setInterval(loadDevices, 4000); return () => clearInterval(id); }, []);
+  useEffect(() => {
+    const load = () => fetch(API + "/reminders").then((r) => r.json()).then(setReminders).catch(() => {});
+    load(); const id = setInterval(load, 8000); return () => clearInterval(id);
+  }, []);
+
+  const toggle = (d) => {
+    const next = d.state === "on" ? "off" : "on";
+    const sfxMap = { fan: ["fanOn", "fanOff"], robot: ["robotStart", "robotHome"], light: ["light", "light"],
+      plug: ["plug", "plug"], climate: ["climate", "off"] };
+    const pair = sfxMap[d.type];
+    Sfx.play(pair ? pair[next === "on" ? 0 : 1] : next);
+    fetch(API + "/devices/" + d.id + "/state", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ state: next }),
+    }).then((r) => r.json()).then((u) =>
+      setDevices((ds) => ds.map((x) => (x.id === u.id ? u : x)))
+    ).catch(() => setOnline(false));
+  };
+
+  const dueCount = reminders.filter((r) => r.due).length;
+  const [muted, setMuted] = useState(Sfx.muted);
+  const alerts = usePoll("/emergency/alerts?active=1", 3000) || [];
+  const inbox = usePoll("/notifications", 4000);
+  const [showInbox, setShowInbox] = useState(false);
+  const [me, setMeState] = useState(() => { try { return JSON.parse(localStorage.getItem("family_me")); } catch (e) { return null; } });
+  const setMe = (m) => { setMeState(m); try { localStorage.setItem("family_me", JSON.stringify(m)); } catch (e) {} };
+  const seenAlert = useRef(null);
+  useEffect(() => {
+    const real = alerts.filter((a) => !a.is_test);
+    const top = real.length ? real[0].id : 0;
+    if (seenAlert.current !== null && top > seenAlert.current) Sfx.play("alarm");
+    seenAlert.current = Math.max(top, seenAlert.current || 0);
+  }, [alerts.length, alerts[0] && alerts[0].id]);
+  const ackAlert = (id) => post("/emergency/alerts/" + id + "/ack");
+  const resolveAlert = (id) => post("/emergency/alerts/" + id + "/resolve");
+  const prevDue = useRef(null);
+  useEffect(() => {
+    if (prevDue.current !== null && dueCount > prevDue.current) Sfx.play("notify");
+    prevDue.current = dueCount;
+  }, [dueCount]);
+  const onCount = devices ? devices.filter((d) => d.state === "on").length : 0;
+
+  const go = (id) => { setView(id); const m = document.querySelector(".phone .main"); if (m) m.scrollTop = 0; };
+  const isTab = TAB_IDS.indexOf(view) >= 0;
+  const cfgTop = usePoll("/settings", 20000);
+  const city = cfgTop ? cfgTop.values.city : "";
+
+  return (
+    <div className="stage"><div className="phone">
+      <header className="topbar">
+        <div className="brand">
+          <div className="dot"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+            stroke="#2a1c08" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 11l9-8 9 8M5 9v11h14V9" /></svg></div>
+          <span className="name">Akıllı Ev</span>
+        </div>
+        <button className="mute bell" title="Bildirimler" onClick={() => setShowInbox(true)}>
+          <Icon name="bell" />{inbox && inbox.unread > 0 && <span className="bell-n">{inbox.unread > 9 ? "9+" : inbox.unread}</span>}
+        </button>
+        <button className="mute" data-nosfx="1" title={muted ? "Sesi aç" : "Sesi kapat"}
+          onClick={() => { const m = !muted; if (!m) { Sfx.setMuted(false); Sfx.play("on"); } else Sfx.setMuted(true); setMuted(m); }}>
+          <Icon name={muted ? "mute" : "sound"} /></button>
+        <span className={"st" + (online ? "" : " off")}><i />{online ? "Bağlı" : "Bağlantı yok"}</span>
+      </header>
+
+      {alerts.length > 0 && (
+        <div className={"alarm-banner" + (alerts[0].is_test ? " test" : "")}>
+          <div className="ab-t">{alerts[0].is_test ? "TATBİKAT · " : ""}{alerts[0].title}</div>
+          {alerts[0].message && <div className="ab-m">{alerts[0].message}</div>}
+          <div className="ab-m">{alerts[0].advice}</div>
+          <div className="ab-b">
+            <button className="btn sm" data-sfx="success" onClick={() => ackAlert(alerts[0].id)}>Gördüm, ilgileniyorum</button>
+            <button className="btn sm" data-sfx="off" onClick={() => resolveAlert(alerts[0].id)}>Çözüldü</button>
+            <a className="btn sm" href="tel:112">112'yi ara</a>
+          </div>
+          {alerts.length > 1 && <div className="ab-m">+{alerts.length - 1} alarm daha</div>}
+        </div>
+      )}
+
+      <main className="main">
+        <div className="page" key={view}>
+          {view === "overview" && (
+            <div>
+              <div className="hero-card">
+                <div className="hc-text">
+                  <h1>{greeting()}</h1>
+                  <p>{online
+                    ? (onCount + " cihaz açık" + (dueCount ? " · " + dueCount + " hatırlatma" : "") + (alerts.length ? " · " + alerts.length + " alarm" : ""))
+                    : "Eve bağlanılıyor…"}</p>
+                </div>
+                <HeroHouse lit={onCount > 0} />
+              </div>
+              {!online && <div className="offline">Backend'e bağlanılamadı. Terminalde <b>python3 main.py</b> çalışıyor mu?</div>}
+
+              <div className="block">
+                <div className="block-head"><h2>Modüller</h2></div>
+                <ModuleGrid go={go} devices={devices} alerts={alerts} dueCount={dueCount} />
+              </div>
+              <div className="block">
+                <div className="block-head"><h2>Ortam</h2><span className="meta">dış hava{city ? " · " + city : ""}</span></div>
+                <SensorCards />
+              </div>
+              <div className="block">
+                <div className="block-head"><h2>Hızlı kontrol</h2><button className="link-btn" onClick={() => go("devices")}>Tümü</button></div>
+                <DeviceGrid devices={(devices || []).slice(0, 4)} onToggle={toggle} />
+              </div>
+            </div>
+          )}
+
+          {view !== "overview" && MOD[view] && (
+            <PageHead id={view} onBack={isTab ? null : () => go("overview")} />
+          )}
+
+          {view === "devices" && (
+            <div>
+              <div style={{ marginBottom: 18 }}><DeviceAddForm onAdded={loadDevices} /></div>
+              <DeviceGrid devices={devices} onToggle={toggle} />
+            </div>
+          )}
+          {view === "sensors" && <SensorCards />}
+          {view === "robot" && <RobotCard />}
+          {view === "family" && <FamilyView me={me} setMe={setMe} />}
+          {view === "emergency" && <EmergencyView me={me} />}
+          {view === "budget" && <BudgetView />}
+          {view === "parental" && <ParentalView />}
+          {view === "reminders" && <Reminders />}
+          {view === "integrations" && <IntegrationsView onImported={loadDevices} />}
+          {view === "ai" && <AIView />}
+          {view === "settings" && <SettingsView me={me} setMe={setMe} muted={muted} setMuted={setMuted} go={go} />}
+        </div>
+      </main>
+
+      {showInbox && <InboxSheet inbox={inbox} onClose={() => setShowInbox(false)} />}
+
+      <nav className="tabbar">
+        {TABS.map((t) => {
+          const active = view === t.id || (t.id === "overview" && !isTab);
+          const m = MOD[t.id];
+          return (
+            <button key={t.id} className={"tab" + (active ? " active" : "")} onClick={() => go(t.id)}
+              style={active && m ? { color: m.g[0] } : null}>
+              <Glyph id={t.id === "overview" ? "home" : t.id} />{t.label}
+              {t.id === "emergency" && alerts.length > 0 && <span className="nav-badge">{alerts.length}</span>}
+              {t.id === "overview" && dueCount > 0 && <span className="nav-badge">{dueCount}</span>}
+            </button>
+          );
+        })}
+      </nav>
+    </div></div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+.env
+*.db
+__pycache__/
+node_modules/
+server.log
+*.png
+.DS_Store
+package.json
+package-lock.json
